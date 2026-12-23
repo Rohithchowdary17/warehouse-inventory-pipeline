@@ -85,3 +85,12 @@ models:
 
   - name: rpt_weekly_kpis
     description: Weekly operations scorecard per warehouse, ready for a dashboard.
+
+  - name: rpt_weekly_kpis_by_channel
+    description: Weekly scorecard per warehouse and sales channel.
+    columns:
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [web, marketplace, wholesale]
