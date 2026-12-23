@@ -1,0 +1,31 @@
+name: warehouse_inventory
+version: "1.0.0"
+config-version: 2
+profile: warehouse_inventory
+
+model-paths: ["models"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+analysis-paths: ["analyses"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Days of history used to estimate average daily demand.
+  demand_lookback_days: 28
+  # Reorder point = average daily demand x supplier lead time x this buffer.
+  safety_stock_factor: 1.2
+
+models:
+  warehouse_inventory:
+    staging:
+      +schema: staging
+      +materialized: view
+    intermediate:
+      +schema: staging
+      +materialized: view
+    marts:
+      +schema: marts
+      +materialized: table
+flags:
+  send_anonymous_usage_stats: false

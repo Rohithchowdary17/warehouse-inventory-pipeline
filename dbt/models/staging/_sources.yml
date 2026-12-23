@@ -1,0 +1,47 @@
+version: 2
+
+sources:
+  - name: raw
+    description: Files exported from the warehouse management system, loaded as text by scripts/load_raw.py.
+    schema: raw
+    config:
+      loaded_at_field: _loaded_at
+      freshness:
+        warn_after: {count: 1, period: day}
+        error_after: {count: 3, period: day}
+    tables:
+      - name: warehouses
+        columns:
+          - name: warehouse_code
+            data_tests: [not_null, unique]
+      - name: suppliers
+        columns:
+          - name: supplier_id
+            data_tests: [not_null, unique]
+      - name: products
+        columns:
+          - name: sku
+            data_tests: [not_null, unique]
+      - name: sales_orders
+        columns:
+          - name: order_id
+            data_tests: [not_null, unique]
+      - name: sales_order_lines
+        description: Known to contain duplicate rows and messy SKU codes. Cleaned in stg_sales_order_lines.
+      - name: shipments
+        columns:
+          - name: shipment_id
+            data_tests: [not_null, unique]
+      - name: purchase_orders
+        columns:
+          - name: po_id
+            data_tests: [not_null, unique]
+      - name: purchase_order_lines
+      - name: po_receipts
+        columns:
+          - name: receipt_id
+            data_tests: [not_null, unique]
+      - name: inventory_movements
+        columns:
+          - name: movement_id
+            data_tests: [not_null, unique]

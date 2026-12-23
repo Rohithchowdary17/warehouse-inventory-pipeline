@@ -1,0 +1,8 @@
+# Local pipeline (DuckDB)
+duckdb>=1.1
+dbt-core>=1.12,<2
+dbt-duckdb>=1.12,<2
+
+# Snowflake (only needed when you switch targets)
+dbt-snowflake>=1.12,<2
+snowflake-connector-python>=3.12

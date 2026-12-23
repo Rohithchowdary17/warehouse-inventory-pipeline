@@ -1,0 +1,87 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per calendar day covered by the stock ledger.
+    columns:
+      - name: date_day
+        data_tests: [not_null, unique]
+
+  - name: dim_warehouses
+    description: Fulfillment centers.
+    columns:
+      - name: warehouse_code
+        data_tests: [not_null, unique]
+
+  - name: dim_suppliers
+    description: Suppliers and the lead time they quote.
+    columns:
+      - name: supplier_id
+        data_tests: [not_null, unique]
+
+  - name: dim_products
+    description: SKUs with cost, price, margin, supplier and replenishment settings.
+    columns:
+      - name: sku
+        data_tests: [not_null, unique]
+
+  - name: fct_inventory_daily
+    description: >
+      One row per day, warehouse and SKU. End-of-day stock, what moved, customer demand,
+      average daily demand over the lookback window, days of supply and a stockout flag.
+    columns:
+      - name: inventory_day_id
+        data_tests: [not_null, unique]
+      - name: on_hand_qty
+        data_tests: [not_null]
+      - name: warehouse_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_warehouses')
+                field: warehouse_code
+
+  - name: fct_order_lines
+    description: One row per order line, with revenue, lost revenue from stockouts and gross margin.
+    columns:
+      - name: order_line_id
+        data_tests: [not_null, unique]
+
+  - name: fct_orders
+    description: One row per customer order, with fill rate, time to ship and on-time delivery.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: is_delivered_on_time
+        description: Empty while the order is still in transit or never shipped.
+
+  - name: fct_purchase_order_lines
+    description: One row per SKU on a purchase order, with receipt quantity, lead time and lateness.
+    columns:
+      - name: po_line_id
+        data_tests: [not_null, unique]
+      - name: status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [open, received]
+
+  - name: rpt_reorder_recommendations
+    description: >
+      Today's reorder list. For every active SKU and warehouse: stock on hand, open purchase orders,
+      days of supply, whether to reorder, a suggested quantity, and whether stock will run out
+      before a new delivery could arrive.
+    columns:
+      - name: recommended_order_qty
+        data_tests: [not_null]
+      - name: suggested_reorder_point
+        description: Average daily demand x quoted lead time x safety_stock_factor (a dbt variable), rounded up.
+
+  - name: rpt_supplier_scorecard
+    description: On-time rate, receipt fill rate and actual against quoted lead time, per supplier.
+    columns:
+      - name: supplier_id
+        data_tests: [not_null, unique]
+
+  - name: rpt_weekly_kpis
+    description: Weekly operations scorecard per warehouse, ready for a dashboard.

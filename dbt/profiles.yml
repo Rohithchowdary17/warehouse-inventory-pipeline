@@ -1,0 +1,22 @@
+# dbt reads this file because it sits in the folder you run dbt from.
+# Pick a target with --target (default: dev).
+warehouse_inventory:
+  target: dev
+  outputs:
+    # Local: a DuckDB file. No account needed.
+    dev:
+      type: duckdb
+      path: "{{ env_var('DUCKDB_PATH', '../warehouse.duckdb') }}"
+      threads: 4
+
+    # Snowflake: set these environment variables first (see README).
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT', '') }}"
+      user: "{{ env_var('SNOWFLAKE_USER', '') }}"
+      password: "{{ env_var('SNOWFLAKE_PASSWORD', '') }}"
+      role: "{{ env_var('SNOWFLAKE_ROLE', 'TRANSFORMER') }}"
+      warehouse: "{{ env_var('SNOWFLAKE_WAREHOUSE', 'INVENTORY_WH') }}"
+      database: "{{ env_var('SNOWFLAKE_DATABASE', 'INVENTORY') }}"
+      schema: staging
+      threads: 4

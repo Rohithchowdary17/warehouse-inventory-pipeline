@@ -1,0 +1,146 @@
+version: 2
+
+models:
+  - name: stg_warehouses
+    description: One row per fulfillment center.
+    columns:
+      - name: warehouse_code
+        data_tests: [not_null, unique]
+
+  - name: stg_suppliers
+    description: One row per supplier, with the lead time they quote.
+    columns:
+      - name: supplier_id
+        data_tests: [not_null, unique]
+
+  - name: stg_products
+    description: One row per SKU, with cost, price and replenishment settings.
+    columns:
+      - name: sku
+        data_tests: [not_null, unique]
+      - name: supplier_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_suppliers')
+                field: supplier_id
+      - name: unit_cost
+        data_tests: [not_null]
+
+  - name: stg_sales_orders
+    description: One row per customer order.
+    columns:
+      - name: order_id
+        data_tests: [not_null, unique]
+      - name: warehouse_code
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_warehouses')
+                field: warehouse_code
+      - name: channel
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [web, marketplace, wholesale]
+
+  - name: stg_sales_order_lines
+    description: One row per order line, after removing duplicates, zero-quantity rows and messy SKU codes.
+    columns:
+      - name: order_line_id
+        data_tests: [not_null, unique]
+      - name: order_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_sales_orders')
+                field: order_id
+      - name: sku
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: sku
+
+  - name: stg_shipments
+    description: One row per shipment. A missing carrier becomes UNKNOWN. delivered_date is empty while in transit.
+    columns:
+      - name: shipment_id
+        data_tests: [not_null, unique]
+      - name: order_id
+        data_tests:
+          - unique
+          - relationships:
+              arguments:
+                to: ref('stg_sales_orders')
+                field: order_id
+      - name: carrier
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [UPS, FedEx, USPS, OnTrac, UNKNOWN]
+
+  - name: stg_purchase_orders
+    description: One row per purchase order sent to a supplier.
+    columns:
+      - name: po_id
+        data_tests: [not_null, unique]
+
+  - name: stg_purchase_order_lines
+    description: One row per SKU on a purchase order.
+    columns:
+      - name: po_line_id
+        data_tests: [not_null, unique]
+      - name: po_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_purchase_orders')
+                field: po_id
+
+  - name: stg_po_receipts
+    description: One row per delivery received against a purchase order line.
+    columns:
+      - name: receipt_id
+        data_tests: [not_null, unique]
+      - name: po_line_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_purchase_order_lines')
+                field: po_line_id
+
+  - name: stg_inventory_movements
+    description: >
+      The stock ledger. Every change to on-hand quantity, signed:
+      positive for receipts and found stock, negative for shipments and write-offs.
+    columns:
+      - name: movement_id
+        data_tests: [not_null, unique]
+      - name: movement_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [opening_balance, receipt, shipment, adjustment]
+      - name: sku
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('stg_products')
+                field: sku
+
+unit_tests:
+  - name: test_order_lines_are_cleaned
+    description: Messy SKUs are standardized, duplicates removed and zero-quantity rows dropped.
+    model: stg_sales_order_lines
+    given:
+      - input: source('raw', 'sales_order_lines')
+        rows:
+          - {order_id: "SO-1", line_number: "1", sku: " sku-0001 ", qty_ordered: "2", qty_shipped: "2", unit_price: "10.00", _loaded_at: "2026-12-01 06:00:00"}
+          - {order_id: "SO-1", line_number: "1", sku: " sku-0001 ", qty_ordered: "2", qty_shipped: "2", unit_price: "10.00", _loaded_at: "2026-12-01 06:00:00"}
+          - {order_id: "SO-1", line_number: "2", sku: "SKU-0002", qty_ordered: "0", qty_shipped: "0", unit_price: "5.00", _loaded_at: "2026-12-01 06:00:00"}
+          - {order_id: "SO-2", line_number: "1", sku: "SKU-0003", qty_ordered: "5", qty_shipped: "3", unit_price: "7.50", _loaded_at: "2026-12-01 06:00:00"}
+    expect:
+      rows:
+        - {order_line_id: "SO-1-1", order_id: "SO-1", line_number: 1, sku: "SKU-0001", qty_ordered: 2, qty_shipped: 2, unit_price: 10.00}
+        - {order_line_id: "SO-2-1", order_id: "SO-2", line_number: 1, sku: "SKU-0003", qty_ordered: 5, qty_shipped: 3, unit_price: 7.50}
