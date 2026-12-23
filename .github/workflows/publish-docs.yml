@@ -1,0 +1,57 @@
+# Rebuilds the dbt docs site on every push to main and publishes it to GitHub Pages.
+# Uses the local DuckDB target, so it needs no Snowflake login.
+name: Publish dbt docs
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # to push the built page to the gh-pages branch
+
+concurrency:
+  group: publish-docs
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install dbt with DuckDB
+        run: pip install "duckdb>=1.1" "dbt-core>=1.12,<2" "dbt-duckdb>=1.12,<2"
+
+      - name: Generate and load the sample data
+        run: |
+          python data_generator/generate_data.py
+          python scripts/load_raw.py
+
+      # If a model or test fails, the job stops here and the live site stays as it was.
+      - name: Build models and run tests
+        working-directory: dbt
+        run: dbt build
+
+      - name: Generate the docs as a single page
+        working-directory: dbt
+        run: dbt docs generate --static
+
+      - name: Publish to the gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir site
+          cp dbt/target/static_index.html site/index.html
+          touch site/.nojekyll
+          cd site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Publish dbt docs from ${GITHUB_SHA::7}"
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages

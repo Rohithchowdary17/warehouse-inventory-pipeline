@@ -37,6 +37,8 @@ flowchart LR
 
 ![dbt lineage graph](docs/images/dbt_lineage_graph.png)
 
+[Explore the live dbt docs and lineage graph](https://rohithchowdary17.github.io/warehouse-inventory-pipeline/)
+
 | Layer | What happens there |
 |---|---|
 | **Raw** | Files are loaded exactly as they arrive, every column as text, with the file name and load time. Nothing is lost, and every later step can be rebuilt from here. |
@@ -165,5 +167,6 @@ snowflake/        setup.sql: one-time Snowflake setup
 dbt/              models (staging, intermediate, marts), tests, macros
 docs/images/      screenshots used in this README
 airflow/dags/     the daily pipeline
+.github/workflows/ rebuilds the live dbt docs site on every push to main
 PLAN.md           build plan and interview notes
 ```
