@@ -33,8 +33,8 @@ marts answer business questions. Every layer is tested."
 
 **Goal:** the same project running on a real cloud warehouse.
 
-- [ ] Start a Snowflake trial and run `snowflake/setup.sql`.
-- [ ] `python scripts/load_raw.py --target snowflake`, then `dbt build --target snowflake`.
+- [x] Start a Snowflake trial and run `snowflake/setup.sql`.
+- [x] `python scripts/load_raw.py --target snowflake`, then `dbt build --target snowflake`.
       Fix anything that differs between DuckDB and Snowflake (note it down: good interview story).
 - [ ] **Make `fct_order_lines` incremental** so each run only processes new orders
       (`materialized='incremental'`, `unique_key='order_line_id'`, `is_incremental()` filter).
@@ -116,7 +116,7 @@ Sample data is simulated. Say this openly; it shows you know the difference.
 
 - Built an end-to-end inventory pipeline (Python, Snowflake, dbt, Airflow) modeling 125K+
   warehouse records across 3 fulfillment centers into fact, dimension and reporting tables.
-- Implemented 77 automated data quality tests, including ledger-to-order reconciliation, that
+- Implemented 78 automated data quality tests, including ledger-to-order reconciliation, that
   caught 223 duplicate export rows and 63 cross-system mismatches before they reached reports.
 - Designed a reorder recommendation model that identified 64 SKU-warehouse pairs at risk of
   stockout and suggested corrected reorder points, against $263K in modeled lost revenue.
@@ -126,7 +126,7 @@ Sample data is simulated. Say this openly; it shows you know the difference.
 **Warehouse Inventory Pipeline (Snowflake + dbt + Airflow)**
 
 Flags which products will run out before a new delivery can arrive, and suggests corrected
-reorder points. I built the full pipeline: Python loaders into Snowflake, dbt models with 77
+reorder points. I built the full pipeline: Python loaders into Snowflake, dbt models with 78
 automated data quality tests, and a daily Airflow schedule. On 180 days of simulated data from
 three warehouses, it found 64 product-warehouse pairs at stockout risk and $263K in lost revenue.
 

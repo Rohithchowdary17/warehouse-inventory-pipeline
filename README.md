@@ -8,7 +8,9 @@ and builds the tables that operations teams use to answer:
 - **Are we shipping on time**, and how much revenue do stockouts cost us?
 - **Which suppliers are reliable**, and how far is their real lead time from the one they quote?
 
-**Stack:** Python · SQL · dbt · Snowflake (or DuckDB locally) · Airflow
+**Stack:** Python · SQL · dbt · Snowflake · Airflow (DuckDB for local development)
+
+Built and tested end to end on Snowflake: all 102 models and checks pass.
 
 ## Architecture
 
@@ -20,6 +22,20 @@ flowchart LR
     D --> E[Dashboard / analysts]
     F[Airflow, daily 06:00] -.runs.-> A & B & C & D
 ```
+
+## Screenshots
+
+**The models in Snowflake.** dbt built every table in the MARTS schema, owned by the pipeline's own role.
+
+![Tables in the Snowflake MARTS schema](docs/images/snowflake_marts_tables.png)
+
+**Snowflake query history.** dbt creating the tables and running the data quality checks.
+
+![Snowflake query history showing dbt runs](docs/images/snowflake_query_history.png)
+
+**dbt lineage graph.** How data flows from the raw files (green) through staging to the reports.
+
+![dbt lineage graph](docs/images/dbt_lineage_graph.png)
 
 | Layer | What happens there |
 |---|---|
@@ -59,10 +75,11 @@ and order lines with a quantity of zero.
 | `rpt_reorder_recommendations` | warehouse × SKU, latest day | today's reorder list and suggested reorder points |
 | `rpt_supplier_scorecard` | supplier | on time, in full, actual against quoted lead time |
 | `rpt_weekly_kpis` | week × warehouse | the operations scorecard a dashboard reads |
+| `rpt_weekly_kpis_by_channel` | week × warehouse × channel | fill rate and revenue for web, marketplace and wholesale |
 
 ## Data quality
 
-`dbt build` runs **76 data tests and 1 unit test** alongside the models. If a test fails, the
+`dbt build` runs **77 data tests and 1 unit test** alongside the models. If a test fails, the
 models that depend on it are not built, so bad data does not reach the reports.
 
 - **Generic tests:** unique and not-null keys, foreign keys between tables, allowed values.
@@ -103,12 +120,23 @@ dbt docs generate && dbt docs serve      # opens the lineage graph in your brows
 2. Run `snowflake/setup.sql` in a Snowflake worksheet (replace `<your_user>` first).
    It creates an extra-small warehouse that suspends after 60 seconds, the database,
    schemas, a pipeline role and the stage.
-3. Set your connection details:
-   ```bash
-   export SNOWFLAKE_ACCOUNT=xy12345.us-east-1
-   export SNOWFLAKE_USER=your_user
-   export SNOWFLAKE_PASSWORD=your_password
+3. Set your connection details. `SNOWFLAKE_USER` is your **login name**, which can differ from
+   your user name: if you signed up with Google, it is usually your email. Check it with
+   `describe user "<user name>";` and look at `LOGIN_NAME`.
+   ```powershell
+   # Windows PowerShell
+   $env:SNOWFLAKE_ACCOUNT = "ORGNAME-ACCOUNTNAME"
+   $env:SNOWFLAKE_USER = "your login name"
+   $env:SNOWFLAKE_PASSWORD = Read-Host "Password"
    ```
+   ```bash
+   # macOS / Linux
+   export SNOWFLAKE_ACCOUNT=ORGNAME-ACCOUNTNAME
+   export SNOWFLAKE_USER="your login name"
+   read -s -p "Password: " SNOWFLAKE_PASSWORD && export SNOWFLAKE_PASSWORD
+   ```
+   If you signed up with Google and have no password yet, set one in a worksheet:
+   `use role accountadmin; alter user "<user name>" set password = '...';`
 4. Load and build:
    ```bash
    python scripts/load_raw.py --target snowflake
@@ -135,6 +163,7 @@ data_generator/   generate_data.py: simulated warehouse exports
 scripts/          load_raw.py: loads CSVs into DuckDB or Snowflake
 snowflake/        setup.sql: one-time Snowflake setup
 dbt/              models (staging, intermediate, marts), tests, macros
+docs/images/      screenshots used in this README
 airflow/dags/     the daily pipeline
 PLAN.md           build plan and interview notes
 ```
